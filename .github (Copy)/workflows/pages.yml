@@ -1,0 +1,42 @@
+# Har push par posters.json banata hai aur photos ko GitHub Pages par live karta hai.
+name: Deploy posters to Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: posters.json banao
+        run: node scripts/make-manifest.mjs
+      - name: Site folder tayyar karo
+        run: |
+          mkdir -p _site
+          cp posters.json _site/
+          cp -r posters _site/ 2>/dev/null || mkdir -p _site/posters
+          cp -r backgrounds _site/ 2>/dev/null || mkdir -p _site/backgrounds
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
